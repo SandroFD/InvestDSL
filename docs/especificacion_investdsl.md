@@ -54,11 +54,18 @@ En su primera versión InvestDSL no considerará:
 ### 6. Modelo de simulación financiera
 InvestDSL realizará las simulaciones utilizando un modelo de capitalización mensual. Cada plan de inversión tendrá un capital inicial, un aporte mensual, una tasa anual de rendimiento y una duración expresada en años.
 
-Para efectos de la simulación, la tasa anual se considerará una tasa nominal y se convertirá a una tasa mensual dividiéndola entre 12.
+Para efectos de la simulación, la tasa anual se considerará nominal.
 
-La tasa mensual se calculará como:
+El analizador semántico almacena el valor porcentual sin el símbolo `%`.
+Por ejemplo, `7%` se registra como `Decimal("7")`.
 
-tasa_mensual = tasa_anual / 12
+Para calcular el rendimiento mensual, primero se convertirá ese valor
+porcentual a una fracción y después se dividirá entre 12:
+
+tasa_mensual = (porcentaje_anual / 100) / 12
+
+Por ejemplo, una tasa nominal anual de 7% corresponde a una tasa
+mensual de 0.07 / 12.
 
 La duración total de la inversión se convertirá de años a meses:
 
@@ -130,7 +137,7 @@ InvestDSL tendrá cuatro construcciones principales en su primera versión: `inv
 
 Para mantener el lenguaje sencillo y facilitar su análisis léxico y sintáctico, cada construcción tendrá una estructura definida y un conjunto limitado de parámetros.
 
-Los nombres utilizados para inversiones y escenarios serán identificadores. Un identificador deberá comenzar con una letra y podrá continuar con letras, números o guion bajo. No se utilizarán espacios dentro de los identificadores.
+Los nombres utilizados para inversiones y escenarios serán identificadores. Un identificador debe comenzar con una letra ASCII (`a`–`z` o `A`–`Z`) y puede continuar con letras ASCII, dígitos (`0`–`9`) o guion bajo (`_`). No admite espacios, tildes ni la letra `ñ`.
 
 Ejemplos de identificadores válidos:
 
@@ -459,13 +466,24 @@ compare Conservador vs Conservador for Universidad;
 
 Comparar un escenario consigo mismo no tendrá utilidad dentro de InvestDSL, por lo que se considerará un error semántico.
 
-#### 8.9 Validaciones previstas para el Hito 1
-Para el primer hito se implementarán como mínimo las siguientes validaciones semánticas:
+#### 8.9 Validaciones implementadas para el Hito 1
 
-1. Detección de identificadores declarados más de una vez.
-2. Detección del uso de inversiones o escenarios que no hayan sido declarados.
+La implementación actual comprueba todas las reglas descritas
+en las secciones 8.1 a 8.8:
 
-Las demás reglas quedan definidas desde la primera versión del lenguaje para ser incorporadas progresivamente durante el desarrollo del compilador.
+- Declaraciones duplicadas de inversiones y escenarios.
+- Referencias a inversiones o escenarios no declarados previamente.
+- Duración entera mayor que cero.
+- Capital inicial y aporte mensual no negativos.
+- Tasas de rendimiento no negativas.
+- Comparación de escenarios con nombres diferentes.
+
+Las inversiones y los escenarios tienen tablas de símbolos separadas,
+por lo que pueden compartir nombre entre categorías.
+
+La condición de que years sea entero se comprueba en el parser.
+La condición de que sea mayor que cero se comprueba en el visitor
+semántico.
 
 ### 9. Ejemplo general de un programa InvestDSL
 El siguiente programa muestra el uso conjunto de las principales construcciones definidas para la primera versión de InvestDSL.
@@ -500,3 +518,14 @@ Posteriormente se declaran dos escenarios alternativos: `Conservador`, con una t
 La primera instrucción `simulate` utiliza la tasa original de la inversión. La segunda simulación utiliza el escenario `Conservador`, sustituyendo temporalmente la tasa original por 4%.
 
 Finalmente, la instrucción `compare` ejecuta la inversión utilizando los escenarios `Conservador` y `Optimista`, permitiendo comparar los resultados obtenidos bajo ambas tasas.
+
+### 10. Estado de implementación
+
+Para el Hito 1 están implementados los analizadores léxico, sintáctico
+y semántico, junto con un driver integrado que informa errores
+y registra las declaraciones válidas.
+
+Las descripciones de simulación y comparación financiera de este
+documento corresponden al comportamiento previsto para etapas
+posteriores. La versión actual no calcula resultados financieros
+ni genera código de destino.

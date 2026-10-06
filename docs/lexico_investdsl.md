@@ -37,7 +37,7 @@ InvestDSL utilizará los siguientes símbolos para delimitar las construcciones 
 
 El token `ID` representa los nombres definidos por el usuario para inversiones y escenarios.
 
-Un identificador deberá comenzar con una letra y podrá continuar con letras, números o guion bajo.
+Un identificador debe comenzar con una letra ASCII (`a`–`z` o `A`–`Z`) y puede continuar con letras ASCII, dígitos (`0`–`9`) o guion bajo (`_`). No admite espacios, tildes ni la letra `ñ`.
 
 Patrón conceptual:
 
