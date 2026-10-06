@@ -1,0 +1,3 @@
+scenario Conservador {
+    rate: 4;
+}

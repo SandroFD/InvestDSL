@@ -57,3 +57,45 @@ Coloca el JAR en `tools/` y ejecuta:
 ```powershell
 java -jar ".\tools\antlr-4.13.2-complete.jar" -Dlanguage=Python3 -Xexact-output-dir -o ".\src\generated" ".\grammar\InvestDSLLexer.g4"
 ```
+
+## Analizador sintáctico
+
+El parser comprueba la estructura de las cuatro construcciones de
+InvestDSL utilizando los tokens del lexer.
+
+### Ejecución
+
+Desde la raíz del repositorio:
+
+```powershell
+.\.venv\Scripts\python.exe ".\src\parser_driver.py" ".\examples\02_programa_completo.invest"
+```
+
+El driver primero realiza el análisis léxico. Si detecta errores,
+detiene el proceso antes de ejecutar el parser.
+
+Si ambas etapas terminan sin errores, muestra un mensaje de éxito
+y el árbol de análisis. Todavía no realiza validaciones semánticas
+ni ejecuta las simulaciones.
+
+### Pruebas realizadas con el parser
+
+| Archivo en examples/ | Resultado observado |
+|---|---|
+| 02_programa_completo.invest | Aceptado; reconoce las cuatro construcciones |
+| 03_valores_negativos.invest | Aceptado léxica y sintácticamente; requiere validación semántica |
+| 04_error_lexico.invest | Rechazado por el carácter @ |
+| 05_error_sintactico.invest | Rechazado por faltar el punto y coma |
+| 06_orden_incorrecto.invest | Rechazado por comenzar con monthly en lugar de initial |
+| 07_porcentaje_incorrecto.invest | Rechazado por usar un entero donde se exige un porcentaje |
+
+### Regeneración del parser
+
+Después de generar el lexer, ejecuta:
+
+```powershell
+java -jar ".\tools\antlr-4.13.2-complete.jar" -Dlanguage=Python3 -visitor -no-listener -Xexact-output-dir -lib ".\src\generated" -o ".\src\generated" ".\grammar\InvestDSLParser.g4"
+```
+
+La opción -visitor genera la clase base para recorrer el árbol
+durante el análisis semántico.

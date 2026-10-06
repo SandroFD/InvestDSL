@@ -1,0 +1,6 @@
+investment Universidad {
+    monthly: 300;
+    initial: 5000;
+    annual_rate: 7%;
+    years: 5;
+}
