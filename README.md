@@ -117,3 +117,14 @@ y los escenarios registrados.
 
 Las reglas y los resultados de las pruebas están documentados en
 [Análisis semántico](docs/semantica_investdsl.md).
+
+## Gramática y derivaciones
+
+La documentación de la sintaxis de InvestDSL se encuentra en:
+
+- [Gramática libre de contexto](docs/gramatica_investdsl.md): definición formal, producciones en BNF y relación con la gramática implementada en ANTLR.
+- [Derivaciones más a la izquierda](docs/derivaciones_investdsl.md): cuatro ejemplos por construcción y un ejemplo adicional de un programa con varias sentencias.
+
+Las derivaciones utilizan tipos de token como terminales. Los lexemas concretos se presentan por separado.
+
+Las reglas auxiliares de la representación BNF son equivalentes a las repeticiones y opciones del parser actual; no requieren modificar los archivos `.g4`.
