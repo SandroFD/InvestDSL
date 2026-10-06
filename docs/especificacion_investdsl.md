@@ -468,3 +468,35 @@ Para el primer hito se implementarán como mínimo las siguientes validaciones s
 Las demás reglas quedan definidas desde la primera versión del lenguaje para ser incorporadas progresivamente durante el desarrollo del compilador.
 
 ### 9. Ejemplo general de un programa InvestDSL
+El siguiente programa muestra el uso conjunto de las principales construcciones definidas para la primera versión de InvestDSL.
+
+```text
+investment Universidad {
+    initial: 5000;
+    monthly: 300;
+    annual_rate: 7%;
+    years: 5;
+}
+
+scenario Conservador {
+    rate: 4%;
+}
+
+scenario Optimista {
+    rate: 10%;
+}
+
+simulate Universidad;
+
+simulate Universidad using Conservador;
+
+compare Conservador vs Optimista for Universidad;
+```
+
+El programa declara una inversión denominada `Universidad`, cuyo capital inicial es 5000, con aportes mensuales de 300, una tasa anual base de 7% y una duración de 5 años.
+
+Posteriormente se declaran dos escenarios alternativos: `Conservador`, con una tasa anual de 4%, y `Optimista`, con una tasa anual de 10%.
+
+La primera instrucción `simulate` utiliza la tasa original de la inversión. La segunda simulación utiliza el escenario `Conservador`, sustituyendo temporalmente la tasa original por 4%.
+
+Finalmente, la instrucción `compare` ejecuta la inversión utilizando los escenarios `Conservador` y `Optimista`, permitiendo comparar los resultados obtenidos bajo ambas tasas.
