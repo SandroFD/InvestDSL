@@ -11,3 +11,6 @@ venv/
 # Archivos del sistema
 .DS_Store
 Thumbs.db
+
+# Herramienta ANTLR descargada
+tools/*.jar

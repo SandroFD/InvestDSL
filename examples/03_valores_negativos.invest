@@ -1,0 +1,12 @@
+investment PruebaNegativos {
+    initial: -1000.50;
+    monthly: -300;
+    annual_rate: -6.5%;
+    years: -5;
+}
+
+scenario Negativo {
+    rate: -2%;
+}
+
+simulate PruebaNegativos using Negativo;
