@@ -1,0 +1,12 @@
+investment Universidad {
+    initial: 1000;
+    monthly: 100;
+    annual_rate: 5%;
+    years: 0;
+}
+
+scenario Conservador {
+    rate: 4%;
+}
+
+compare Conservador vs Conservador for Universidad;

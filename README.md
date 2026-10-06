@@ -99,3 +99,21 @@ java -jar ".\tools\antlr-4.13.2-complete.jar" -Dlanguage=Python3 -visitor -no-li
 
 La opción -visitor genera la clase base para recorrer el árbol
 durante el análisis semántico.
+
+## Driver integrado y análisis semántico
+
+Para ejecutar las tres etapas de análisis:
+
+```powershell
+.\.venv\Scripts\python.exe ".\src\main.py" ".\examples\02_programa_completo.invest"
+```
+
+El driver realiza el análisis léxico, sintáctico y semántico.
+Si una etapa detecta errores, detiene el proceso antes de continuar
+con la siguiente.
+
+Cuando el programa es aceptado, muestra los nombres de las inversiones
+y los escenarios registrados.
+
+Las reglas y los resultados de las pruebas están documentados en
+[Análisis semántico](docs/semantica_investdsl.md).

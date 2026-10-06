@@ -1,0 +1,12 @@
+investment PruebaCero {
+    initial: 0;
+    monthly: 0;
+    annual_rate: 0%;
+    years: 1;
+}
+
+scenario SinRendimiento {
+    rate: 0%;
+}
+
+simulate PruebaCero using SinRendimiento;
