@@ -1,0 +1,14 @@
+investment Base {
+    initial: 1000;
+    monthly: 100;
+    annual_rate: 5%;
+    years: 2;
+}
+
+scenario Base {
+    rate: 8%;
+}
+
+simulate Base;
+
+simulate Base using Base;

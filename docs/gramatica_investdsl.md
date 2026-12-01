@@ -203,7 +203,7 @@ Los dos primeros identificadores representan escenarios y el tercero representa 
 
 ## 7. Separación entre sintaxis y semántica
 
-La gramática comprueba la estructura de las sentencias. El visitor semántico comprueba las restricciones adicionales.
+La gramática comprueba la estructura de las sentencias y se mantuvo estable entre el Hito 1 y el Trabajo Final (Hito 3), conservando intactas las cuatro construcciones aprobadas. El analizador semántico (`src/semantic_analyzer.py`) opera sobre el AST y la tabla de símbolos para comprobar las restricciones adicionales.
 
 | Restricción | Etapa que la comprueba |
 | --- | --- |
@@ -211,12 +211,13 @@ La gramática comprueba la estructura de las sentencias. El visitor semántico c
 | Presencia de llaves, dos puntos y punto y coma | Análisis sintáctico |
 | Uso de porcentajes en `annual_rate` y `rate` | Análisis sintáctico |
 | Uso de un entero en `years` | Análisis sintáctico |
-| Montos y tasas no negativos | Análisis semántico |
-| Cantidad de años mayor que cero | Análisis semántico |
-| Ausencia de declaraciones duplicadas dentro de cada categoría | Análisis semántico |
-| Existencia de las declaraciones antes de su uso | Análisis semántico |
-| Uso de dos escenarios diferentes en una comparación | Análisis semántico |
+| Montos y tasas no negativos (`SEM06`, `SEM07`) | Análisis semántico |
+| Cantidad de años mayor que cero (`SEM08`) | Análisis semántico |
+| Ausencia de declaraciones duplicadas dentro de cada categoría (`SEM01`, `SEM02`) | Análisis semántico |
+| Existencia de las declaraciones antes de su uso (`SEM03`, `SEM04`) | Análisis semántico |
+| Compatibilidad de categoría/tipo de símbolo entre inversión y escenario (`SEM05`) | Análisis semántico |
+| Uso de dos escenarios diferentes en una comparación (`SEM09`) | Análisis semántico |
 
 Los tokens numéricos admiten valores negativos. Por ello, una declaración puede ser sintácticamente correcta y ser rechazada posteriormente por el análisis semántico.
 
-La gramática también admite una sentencia que haga referencia a un nombre inexistente. Esa referencia será rechazada por el visitor semántico.
+La gramática también admite una sentencia que haga referencia a un nombre inexistente o perteneciente a la categoría opuesta. Esa referencia será rechazada por el analizador semántico.

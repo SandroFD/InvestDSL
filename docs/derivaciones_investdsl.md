@@ -750,4 +750,4 @@ Se desarrolla completamente la primera sentencia antes de reemplazar el no termi
 | Solicitud de comparación | 4 | Diferentes pares de escenarios e inversiones |
 | Programa con varias sentencias | 1 adicional | Uso de la producción recursiva de `statements` |
 
-Las derivaciones demuestran que las estructuras pueden generarse mediante la gramática. No representan resultados de ejecución ni sustituyen las pruebas del lexer, parser o visitor semántico.
+Las derivaciones demuestran que las estructuras pueden generarse mediante la gramática. No representan resultados de ejecución ni sustituyen las pruebas del lexer, parser o analizador semántico.

@@ -1,29 +1,10 @@
 import sys
 
 from antlr4 import CommonTokenStream, FileStream
-from antlr4.error.ErrorListener import ErrorListener
 
+from diagnostics import ErrorCollector, mostrar_errores
 from generated.InvestDSLLexer import InvestDSLLexer
 from generated.InvestDSLParser import InvestDSLParser
-
-
-class ErrorCollector(ErrorListener):
-    def __init__(self):
-        super().__init__()
-        self.errors = []
-
-    def syntaxError(
-        self, recognizer, offendingSymbol, line, column, msg, e
-    ):
-        self.errors.append(
-            f"Linea {line}, columna {column + 1}: {msg}"
-        )
-
-
-def mostrar_errores(etapa, errores):
-    print(f"Errores de analisis {etapa}:")
-    for error in errores:
-        print(f"  {error}")
 
 
 def main():

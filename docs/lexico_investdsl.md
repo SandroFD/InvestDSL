@@ -3,9 +3,9 @@
 
 ### 1. Descripción
 
-El analizador léxico de InvestDSL será responsable de reconocer los elementos básicos que forman los programas escritos en el lenguaje y convertirlos en tokens que posteriormente serán utilizados por el analizador sintáctico.
+El analizador léxico de InvestDSL es responsable de reconocer los elementos básicos que forman los programas escritos en el lenguaje y convertirlos en tokens que posteriormente utiliza el analizador sintáctico.
 
-InvestDSL será sensible a mayúsculas y minúsculas. Por lo tanto, las palabras reservadas deberán escribirse exactamente como han sido definidas. Por ejemplo, `investment` será válido, mientras que `Investment` no será considerado la misma palabra reservada.
+InvestDSL es sensible a mayúsculas y minúsculas. Por lo tanto, las palabras reservadas deben escribirse exactamente como están definidas. Por ejemplo, `investment` es válido, mientras que `Investment` no se reconoce como palabra reservada sino como identificador.
 
 ### 2. Palabras reservadas
 
@@ -26,7 +26,7 @@ Las palabras reservadas representan las construcciones y propiedades definidas p
 
 ### 3. Símbolos
 
-InvestDSL utilizará los siguientes símbolos para delimitar las construcciones del lenguaje:
+InvestDSL utiliza los siguientes símbolos para delimitar las construcciones del lenguaje:
 
 - `LBRACE`: `{`
 - `RBRACE`: `}`
@@ -65,7 +65,7 @@ Plan Auto
 
 ### 5. Valores numéricos
 
-InvestDSL distinguirá números enteros y números decimales.
+InvestDSL distingue números enteros y números decimales.
 
 #### 5.1 INTEGER
 
@@ -81,7 +81,7 @@ Ejemplos:
 -5
 ```
 
-Se permitirá reconocer valores negativos a nivel léxico para que posteriormente el analizador semántico pueda determinar si son válidos según el contexto.
+El analizador léxico reconoce valores negativos para que el analizador semántico determine si son válidos según el contexto.
 
 Patrón conceptual:
 
@@ -110,7 +110,7 @@ Patrón conceptual:
 
 ### 6. Porcentajes
 
-El token `PERCENTAGE` representa una tasa porcentual y estará compuesto por un número entero o decimal seguido del símbolo `%`.
+El token `PERCENTAGE` representa una tasa porcentual y está compuesto por un número entero o decimal seguido del símbolo `%`.
 
 Ejemplos:
 
@@ -122,7 +122,7 @@ Ejemplos:
 -5%
 ```
 
-Se permitirá reconocer tasas negativas a nivel léxico para que posteriormente el analizador semántico pueda reportarlas como inválidas.
+El analizador léxico reconoce tasas negativas para que el analizador semántico las reporte como inválidas (`SEM07`).
 
 Patrón conceptual:
 
@@ -132,9 +132,9 @@ Patrón conceptual:
 
 ### 7. Espacios en blanco
 
-Los espacios, tabulaciones y saltos de línea no tendrán significado dentro de InvestDSL y serán ignorados por el analizador léxico.
+Los espacios, tabulaciones y saltos de línea no tienen significado dentro de InvestDSL y son ignorados por el analizador léxico (`WS -> skip`).
 
-Esto permitirá escribir un programa utilizando diferentes niveles de indentación sin modificar su significado.
+Esto permite escribir un programa utilizando diferentes niveles de indentación sin modificar su significado.
 
 ### 8. Resumen de tokens
 
@@ -159,8 +159,8 @@ Esto permitirá escribir un programa utilizando diferentes niveles de indentaci�
 | PERCENTAGE | `-?[0-9]+(\.[0-9]+)?%` |
 | DECIMAL | `-?[0-9]+\.[0-9]+` |
 | INTEGER | `-?[0-9]+` |
-| ID | letra seguida de letras, números o `_` |
-| WS | espacios, tabulaciones y saltos de línea |
+| ID | `[a-zA-Z][a-zA-Z0-9_]*` |
+| WS | `[ \t\r\n]+` (descartados) |
 
 ### 9. Ejemplo de tokenización
 
@@ -175,7 +175,7 @@ investment Universidad {
 }
 ```
 
-El analizador léxico deberá producir conceptualmente la siguiente secuencia:
+El analizador léxico produce la siguiente secuencia:
 
 ```text
 INVESTMENT
@@ -200,4 +200,4 @@ SEMICOLON
 RBRACE
 ```
 
-Los espacios y saltos de línea serán reconocidos pero descartados antes de enviar los tokens al analizador sintáctico.
+Los espacios y saltos de línea son reconocidos y descartados antes de enviar los tokens al analizador sintáctico.

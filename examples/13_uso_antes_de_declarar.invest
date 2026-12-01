@@ -1,0 +1,12 @@
+simulate Universidad using Conservador;
+
+investment Universidad {
+    initial: 5000;
+    monthly: 300;
+    annual_rate: 7%;
+    years: 5;
+}
+
+scenario Conservador {
+    rate: 4%;
+}

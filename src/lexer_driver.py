@@ -7,9 +7,14 @@ from generated.InvestDSLLexer import InvestDSLLexer
 def main():
     if len(sys.argv) != 2:
         print("Uso: python src/lexer_driver.py archivo.invest")
-        sys.exit(1)
+        return 1
 
-    entrada = FileStream(sys.argv[1], encoding="utf-8")
+    try:
+        entrada = FileStream(sys.argv[1], encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        print(f"No se pudo leer el archivo: {error}")
+        return 1
+
     lexer = InvestDSLLexer(entrada)
 
     tokens = CommonTokenStream(lexer)
@@ -31,6 +36,8 @@ def main():
             f"{token.column + 1}"
         )
 
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

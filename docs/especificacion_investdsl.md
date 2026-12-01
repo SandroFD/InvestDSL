@@ -3,13 +3,13 @@
 ## Especificación del lenguaje
 
 ### 1. Descripción general
-InvestDSL es un lenguaje específico de dominio orientado a la definición, simulación y comparación de planes de ahorro e inversión. El lenguaje permitirá representar mediante instrucciones sencillas parámetros financieros como el capital inicial, los aportes periódicos, la tasa de rendimiento y la duración de una inversión. Los programas escritos en InvestDSL serán procesados mediante analizadores léxico, sintáctico y semántico antes de realizar las simulaciones correspondientes.
+InvestDSL es un lenguaje específico de dominio orientado a la definición, simulación y comparación de planes de ahorro e inversión. El lenguaje permite representar mediante instrucciones sencillas parámetros financieros como el capital inicial, los aportes periódicos, la tasa de rendimiento y la duración de una inversión. Los programas escritos en InvestDSL son procesados mediante analizadores léxico, sintáctico y semántico antes de generar código LLVM IR y ejecutar las simulaciones correspondientes.
 
 ### 2. Problemática
 La evaluación de planes de ahorro e inversión requiere considerar diferentes variables, como el capital inicial, los aportes periódicos, la tasa de rendimiento y el tiempo. Cuando se desean analizar diferentes alternativas, estos cálculos deben repetirse modificando sus parámetros, lo que puede dificultar la comparación de escenarios y aumentar la posibilidad de cometer errores durante el proceso.
 
 ### 3. Motivación
-InvestDSL busca facilitar la definición y comparación de planes de ahorro e inversión mediante un lenguaje especializado. En lugar de modificar manualmente fórmulas o estructuras de cálculo para cada escenario, el usuario podrá describir los parámetros de una inversión utilizando instrucciones definidas por el lenguaje y obtener posteriormente una simulación de sus resultados.
+InvestDSL busca facilitar la definición y comparación de planes de ahorro e inversión mediante un lenguaje especializado. En lugar de modificar manualmente fórmulas o estructuras de cálculo para cada escenario, el usuario describe los parámetros de una inversión utilizando instrucciones definidas por el lenguaje y obtiene mediante compilación la simulación de sus resultados.
 
 ### 4. Objetivos
 
@@ -18,14 +18,14 @@ Desarrollar InvestDSL, un lenguaje específico de dominio y su compilador, que p
 
 #### 4.2 Objetivos específicos
 - Diseñar el léxico y la sintaxis de InvestDSL para representar planes de ahorro e inversión.
-- Implementar los analizadores léxico, sintáctico y semántico utilizando ANTLR4.
-- Permitir la definición y simulación de planes de inversión utilizando parámetros financieros básicos.
-- Permitir la comparación de diferentes escenarios de inversión.
+- Implementar los analizadores léxico, sintáctico y semántico utilizando ANTLR4, AST explícito y tabla de símbolos.
+- Generar y optimizar código LLVM IR para ejecutar simulaciones de planes de inversión y comparaciones de escenarios.
+- Validar el compilador mediante pruebas automatizadas cubriendo todas sus fases.
 
 ### 5. Alcance
 
 #### 5.1 Funcionalidades incluidas
-InvestDSL permitirá:
+InvestDSL permite:
 
 - Definir planes de ahorro o inversión.
 - Establecer un capital inicial.
@@ -33,11 +33,11 @@ InvestDSL permitirá:
 - Establecer una tasa anual de rendimiento.
 - Definir la duración de la inversión.
 - Crear escenarios con diferentes tasas de rendimiento.
-- Ejecutar simulaciones de una inversión.
-- Comparar diferentes escenarios.
+- Ejecutar simulaciones de una inversión (con tasa base o con escenario).
+- Comparar diferentes escenarios sobre una misma inversión.
 
 #### 5.2 Funcionalidades fuera del alcance
-En su primera versión InvestDSL no considerará:
+En su versión actual, InvestDSL no considera:
 
 - Inflación.
 - Impuestos.
@@ -52,34 +52,37 @@ En su primera versión InvestDSL no considerará:
 
 
 ### 6. Modelo de simulación financiera
-InvestDSL realizará las simulaciones utilizando un modelo de capitalización mensual. Cada plan de inversión tendrá un capital inicial, un aporte mensual, una tasa anual de rendimiento y una duración expresada en años.
+InvestDSL realiza las simulaciones utilizando un modelo de capitalización mensual. Cada plan de inversión tiene un capital inicial, un aporte mensual, una tasa anual de rendimiento y una duración expresada en años.
 
-Para efectos de la simulación, la tasa anual se considerará nominal.
+Para efectos de la simulación, la tasa anual se considera nominal.
 
-El analizador semántico almacena el valor porcentual sin el símbolo `%`.
-Por ejemplo, `7%` se registra como `Decimal("7")`.
+El front-end almacena en el AST y en la tabla de símbolos el valor porcentual sin el símbolo `%`. Por ejemplo, `7%` se registra como `Decimal("7")`.
 
-Para calcular el rendimiento mensual, primero se convertirá ese valor
-porcentual a una fracción y después se dividirá entre 12:
+Para calcular el rendimiento mensual en el código LLVM generado, el valor porcentual se convierte a fracción y se divide entre 12:
 
+```text
 tasa_mensual = (porcentaje_anual / 100) / 12
+```
 
-Por ejemplo, una tasa nominal anual de 7% corresponde a una tasa
-mensual de 0.07 / 12.
+Por ejemplo, una tasa nominal anual de 7% corresponde a una tasa mensual de `0.07 / 12`.
 
-La duración total de la inversión se convertirá de años a meses:
+La duración total de la inversión se convierte de años a meses:
 
+```text
 meses = años * 12
+```
 
-Durante cada mes se aplicará primero el rendimiento correspondiente al capital acumulado y luego se añadirá el aporte mensual.
+Durante cada mes se aplica primero el rendimiento correspondiente al capital acumulado y luego se añade el aporte mensual.
 
-El saldo mensual se calculará mediante:
+El saldo mensual se calcula mediante:
 
+```text
 saldo_nuevo = saldo_anterior * (1 + tasa_mensual) + aporte_mensual
+```
 
-El proceso se repetirá durante todos los meses definidos en la inversión.
+El proceso se repite durante todos los meses definidos en la inversión.
 
-Al finalizar la simulación se calcularán los siguientes resultados:
+Al finalizar la simulación se obtienen los siguientes resultados:
 
 - Capital inicial.
 - Total de aportes mensuales realizados.
@@ -87,57 +90,60 @@ Al finalizar la simulación se calcularán los siguientes resultados:
 - Ganancia estimada.
 - Capital final acumulado.
 
-El capital total aportado se calculará mediante:
+El capital total aportado se calcula mediante:
 
+```text
 capital_aportado = capital_inicial + (aporte_mensual * meses)
+```
 
-La ganancia estimada será:
+La ganancia estimada es:
 
+```text
 ganancia = capital_final - capital_aportado
+```
 
 #### 6.1 Uso de escenarios
-Los escenarios permitirán evaluar una misma inversión utilizando una tasa anual de rendimiento diferente a la definida originalmente.
+Los escenarios permiten evaluar una misma inversión utilizando una tasa anual de rendimiento diferente a la definida originalmente.
 
-Un escenario únicamente modificará la tasa de rendimiento de la inversión. El capital inicial, el aporte mensual y la duración se mantendrán sin cambios.
+Un escenario únicamente modifica la tasa de rendimiento de la inversión. El capital inicial, el aporte mensual y la duración se mantienen sin cambios.
 
-Cuando una inversión se simule sin indicar un escenario, se utilizará su tasa anual original.
+Cuando una inversión se simula sin indicar un escenario, se utiliza su tasa anual original.
 
-Cuando se utilice un escenario, la tasa definida en dicho escenario reemplazará temporalmente la tasa anual de la inversión durante esa simulación.
+Cuando se utiliza un escenario, la tasa definida en dicho escenario reemplaza temporalmente la tasa anual de la inversión durante esa simulación.
 
 #### 6.2 Resultado de una simulación
-La instrucción `simulate` ejecutará la simulación de una inversión y mostrará como resultado:
+La instrucción `simulate` ejecuta la simulación compilada de una inversión y muestra como resultado:
 
 - Nombre de la inversión.
+- Nombre del escenario utilizado (cuando incluye `using`).
 - Tasa anual utilizada.
-- Duración de la inversión.
+- Duración de la inversión (años y meses).
 - Capital inicial.
 - Total de aportes mensuales.
 - Capital total aportado.
 - Ganancia estimada.
 - Capital final acumulado.
 
-Si la simulación utiliza un escenario, también se mostrará el nombre del escenario utilizado.
-
 #### 6.3 Comparación de escenarios
-La instrucción `compare` permitirá comparar dos escenarios aplicados sobre una misma inversión.
+La instrucción `compare` compara dos escenarios aplicados sobre una misma inversión.
 
-La comparación utilizará los mismos valores de capital inicial, aporte mensual y duración de la inversión, modificando únicamente la tasa anual correspondiente a cada escenario.
+La comparación utiliza los mismos valores de capital inicial, aporte mensual y duración de la inversión, modificando únicamente la tasa anual correspondiente a cada escenario.
 
-Para cada escenario se calculará:
+Para cada escenario se muestra:
 
 - Tasa anual utilizada.
-- Capital total aportado.
+- Capital total aportado (común a ambos escenarios).
 - Ganancia estimada.
 - Capital final acumulado.
 
-Esto permitirá observar la diferencia entre los resultados obtenidos bajo diferentes tasas de rendimiento.
+Adicionalmente se reporta la diferencia de capital final y ganancia entre ambos escenarios.
 
 ### 7. Construcciones del lenguaje
-InvestDSL tendrá cuatro construcciones principales en su primera versión: `investment`, `scenario`, `simulate` y `compare`.
+InvestDSL cuenta con cuatro construcciones principales: `investment`, `scenario`, `simulate` y `compare`.
 
-Para mantener el lenguaje sencillo y facilitar su análisis léxico y sintáctico, cada construcción tendrá una estructura definida y un conjunto limitado de parámetros.
+Para mantener el lenguaje sencillo y facilitar su análisis léxico y sintáctico, cada construcción tiene una estructura definida y un conjunto limitado de parámetros.
 
-Los nombres utilizados para inversiones y escenarios serán identificadores. Un identificador debe comenzar con una letra ASCII (`a`–`z` o `A`–`Z`) y puede continuar con letras ASCII, dígitos (`0`–`9`) o guion bajo (`_`). No admite espacios, tildes ni la letra `ñ`.
+Los nombres utilizados para inversiones y escenarios son identificadores. Un identificador debe comenzar con una letra ASCII (`a`–`z` o `A`–`Z`) y puede continuar con letras ASCII, dígitos (`0`–`9`) o guion bajo (`_`). No admite espacios, tildes ni la letra `ñ`.
 
 Ejemplos de identificadores válidos:
 
@@ -150,14 +156,14 @@ Ejemplos de identificadores válidos:
 #### 7.1 investment
 La construcción `investment` permite declarar un nuevo plan de ahorro o inversión.
 
-Cada inversión tendrá obligatoriamente los siguientes parámetros:
+Cada inversión requiere obligatoriamente los siguientes parámetros:
 
 - `initial`: capital inicial de la inversión.
 - `monthly`: aporte realizado cada mes.
 - `annual_rate`: tasa anual de rendimiento expresada como porcentaje.
 - `years`: duración de la inversión expresada en años.
 
-En la primera versión de InvestDSL, estos parámetros deberán escribirse en el orden establecido.
+Estos parámetros deben escribirse en el orden establecido.
 
 Sintaxis general:
 
@@ -228,7 +234,7 @@ investment Jubilacion {
 #### 7.2 scenario
 La construcción `scenario` permite declarar un escenario alternativo de rendimiento.
 
-Un escenario tendrá una tasa anual diferente que podrá aplicarse posteriormente a una inversión. En la primera versión de InvestDSL, un escenario únicamente modificará la tasa anual de rendimiento.
+Un escenario define una tasa anual diferente que puede aplicarse posteriormente a una inversión, modificando únicamente su tasa anual de rendimiento.
 
 Sintaxis general:
 
@@ -279,9 +285,9 @@ scenario BajoRendimiento {
 ```
 
 #### 7.3 simulate
-La construcción `simulate` permite ejecutar la simulación de una inversión previamente declarada.
+La construcción `simulate` ejecuta la simulación de una inversión previamente declarada.
 
-Puede utilizarse de dos formas: utilizando la tasa anual definida originalmente en la inversión o utilizando la tasa de un escenario previamente declarado.
+Puede utilizarse de dos formas: con la tasa anual definida originalmente en la inversión o con la tasa de un escenario previamente declarado.
 
 Sintaxis sin escenario:
 
@@ -325,14 +331,14 @@ Ejemplo 5:
 simulate Jubilacion using Moderado;
 ```
 
-Cuando se utiliza la primera forma, InvestDSL empleará el valor de `annual_rate` definido dentro de la inversión.
+Cuando se utiliza la primera forma, InvestDSL emplea el valor de `annual_rate` definido dentro de la inversión.
 
-Cuando se utiliza la segunda forma, se mantendrán el capital inicial, el aporte mensual y la duración de la inversión, pero la tasa anual será reemplazada temporalmente por la tasa definida en el escenario.
+Cuando se utiliza la segunda forma, se mantienen el capital inicial, el aporte mensual y la duración de la inversión, pero la tasa anual es reemplazada temporalmente por la tasa definida en el escenario.
 
 #### 7.4 compare
 La construcción `compare` permite comparar dos escenarios diferentes utilizando una misma inversión.
 
-Los dos escenarios modificarán únicamente la tasa anual de rendimiento. El capital inicial, el aporte mensual y la duración de la inversión permanecerán iguales durante ambas simulaciones.
+Los dos escenarios modifican únicamente la tasa anual de rendimiento. El capital inicial, el aporte mensual y la duración de la inversión permanecen iguales durante ambas simulaciones.
 
 Sintaxis general:
 
@@ -371,12 +377,12 @@ compare Moderado vs Optimista for FondoEmergencia;
 ```
 
 ### 8. Reglas semánticas
-El análisis semántico verificará reglas que no pueden determinarse únicamente mediante la estructura sintáctica del programa. Un programa puede cumplir correctamente la gramática de InvestDSL y aun así contener operaciones que no tengan sentido dentro del lenguaje.
+El análisis semántico verifica reglas que no pueden determinarse únicamente mediante la estructura sintáctica del programa. Un programa puede cumplir correctamente la gramática de InvestDSL y aun así contener operaciones que no tengan sentido dentro del lenguaje.
 
-Para realizar estas validaciones se mantendrá información sobre las inversiones y escenarios que hayan sido declarados.
+Para realizar estas validaciones se mantiene una tabla de símbolos con las inversiones y escenarios declarados.
 
-#### 8.1 Identificadores duplicados
-No se permitirá declarar dos inversiones con el mismo nombre.
+#### 8.1 Identificadores duplicados (`SEM01`, `SEM02`)
+No se permite declarar dos inversiones con el mismo nombre (`SEM01`).
 
 Ejemplo inválido:
 
@@ -396,12 +402,10 @@ investment Universidad {
 }
 ```
 
-El analizador semántico deberá reportar que `Universidad` ya fue declarada.
+El analizador semántico reporta que `Universidad` ya está declarada. Del mismo modo, no se permite declarar dos escenarios con el mismo nombre (`SEM02`).
 
-Del mismo modo, no se permitirá declarar dos escenarios con el mismo nombre.
-
-#### 8.2 Uso de inversiones no declaradas
-Las instrucciones `simulate` y `compare` solamente podrán utilizar inversiones que hayan sido declaradas previamente.
+#### 8.2 Uso de inversiones no declaradas (`SEM03`)
+Las instrucciones `simulate` y `compare` solamente pueden utilizar inversiones que hayan sido declaradas previamente.
 
 Ejemplo inválido:
 
@@ -409,10 +413,10 @@ Ejemplo inválido:
 simulate FondoViaje;
 ```
 
-Si `FondoViaje` no ha sido declarado mediante una construcción `investment`, el analizador semántico deberá reportar un error.
+Si `FondoViaje` no ha sido declarado mediante una construcción `investment`, el analizador semántico reporta `SEM03`.
 
-#### 8.3 Uso de escenarios no declarados
-Cuando una instrucción `simulate` utilice un escenario, este deberá haber sido declarado previamente.
+#### 8.3 Uso de escenarios no declarados (`SEM04`)
+Cuando una instrucción `simulate` o `compare` utiliza un escenario, este debe haber sido declarado previamente.
 
 Ejemplo inválido:
 
@@ -420,12 +424,10 @@ Ejemplo inválido:
 simulate Universidad using Pesimista;
 ```
 
-Si `Pesimista` no ha sido declarado mediante una construcción `scenario`, se deberá reportar un error semántico.
+Si `Pesimista` no ha sido declarado mediante una construcción `scenario`, se reporta `SEM04`.
 
-La misma regla se aplicará a los escenarios utilizados mediante `compare`.
-
-#### 8.4 Duración válida
-El valor de `years` deberá ser un número entero mayor que cero.
+#### 8.4 Duración válida (`SEM08`)
+El valor de `years` debe ser un número entero mayor que cero y no mayor a `1000`.
 
 Ejemplo inválido:
 
@@ -438,25 +440,25 @@ investment Meta {
 }
 ```
 
-Aunque la instrucción puede cumplir la estructura sintáctica de una inversión, una duración de cero años no representa una simulación válida.
+Aunque la instrucción cumple la estructura sintáctica de una inversión, una duración no positiva o fuera de rango es rechazada con `SEM08`.
 
-#### 8.5 Capital inicial válido
-El valor de `initial` no podrá ser negativo.
+#### 8.5 Capital inicial válido (`SEM06`)
+El valor de `initial` no puede ser negativo.
 
-El valor cero sí será permitido, ya que un usuario puede iniciar un plan únicamente mediante aportes mensuales.
+El valor cero sí está permitido, ya que un usuario puede iniciar un plan únicamente mediante aportes mensuales.
 
-#### 8.6 Aporte mensual válido
-El valor de `monthly` no podrá ser negativo.
+#### 8.6 Aporte mensual válido (`SEM06`)
+El valor de `monthly` no puede ser negativo.
 
-El valor cero sí será permitido, ya que una inversión puede realizarse únicamente con el capital inicial.
+El valor cero sí está permitido, ya que una inversión puede realizarse únicamente con el capital inicial.
 
-#### 8.7 Tasa de rendimiento válida
-Los valores de `annual_rate` y `rate` no podrán ser negativos.
+#### 8.7 Tasa de rendimiento válida (`SEM07`)
+Los valores de `annual_rate` y `rate` no pueden ser negativos.
 
-Una tasa igual a cero será válida y representará un escenario sin crecimiento del capital.
+Una tasa igual a cero es válida y representa un escenario sin crecimiento del capital.
 
-#### 8.8 Comparación de escenarios distintos
-La construcción `compare` deberá utilizar dos escenarios diferentes.
+#### 8.8 Comparación de escenarios distintos (`SEM09`)
+La construcción `compare` exige dos escenarios con nombres diferentes.
 
 Ejemplo inválido:
 
@@ -464,29 +466,39 @@ Ejemplo inválido:
 compare Conservador vs Conservador for Universidad;
 ```
 
-Comparar un escenario consigo mismo no tendrá utilidad dentro de InvestDSL, por lo que se considerará un error semántico.
+Comparar un escenario consigo mismo no tiene utilidad dentro de InvestDSL, por lo que se reporta `SEM09`.
 
-#### 8.9 Validaciones implementadas para el Hito 1
+#### 8.9 Incompatibilidad de categoría / tipo de símbolo (`SEM05`)
+Las inversiones y los escenarios se registran en tablas de símbolos separadas. Cuando una instrucción `simulate` o `compare` referencia un nombre que no existe en la categoría esperada, pero sí existe en la categoría opuesta, el analizador semántico reporta un error de incompatibilidad de categoría (`SEM05`).
 
-La implementación actual comprueba todas las reglas descritas
-en las secciones 8.1 a 8.8:
+Ejemplo inválido:
 
-- Declaraciones duplicadas de inversiones y escenarios.
-- Referencias a inversiones o escenarios no declarados previamente.
-- Duración entera mayor que cero.
-- Capital inicial y aporte mensual no negativos.
-- Tasas de rendimiento no negativas.
-- Comparación de escenarios con nombres diferentes.
+```text
+scenario Conservador {
+    rate: 4%;
+}
 
-Las inversiones y los escenarios tienen tablas de símbolos separadas,
-por lo que pueden compartir nombre entre categorías.
+simulate Conservador;
+```
 
-La condición de que years sea entero se comprueba en el parser.
-La condición de que sea mayor que cero se comprueba en el visitor
-semántico.
+En este caso, `Conservador` está declarado como escenario, pero `simulate` requiere una inversión.
+
+#### 8.10 Resumen de validaciones implementadas
+
+La implementación final (`src/semantic_analyzer.py` sobre el AST de `src/ast_nodes.py` y la tabla `src/symbol_table.py`) comprueba los **9 errores semánticos (`SEM01`–`SEM09`)** descritos en las secciones 8.1 a 8.9:
+
+- `SEM01` / `SEM02`: declaraciones duplicadas de inversiones y de escenarios.
+- `SEM03` / `SEM04`: referencias a inversiones o escenarios no declarados previamente.
+- `SEM05`: incompatibilidad de categoría/tipo de símbolo entre inversión y escenario.
+- `SEM06`: capital inicial o aporte mensual negativos.
+- `SEM07`: tasas de rendimiento (`annual_rate`, `rate`) negativas.
+- `SEM08`: duración fuera de rango (`years <= 0` o `years > 1000`; la condición de entero se comprueba en el parser).
+- `SEM09`: comparación de un escenario consigo mismo.
+
+Las inversiones y los escenarios mantienen espacios de nombres separados, por lo que pueden compartir nombre siempre que ambos estén declarados en sus respectivas categorías.
 
 ### 9. Ejemplo general de un programa InvestDSL
-El siguiente programa muestra el uso conjunto de las principales construcciones definidas para la primera versión de InvestDSL.
+El siguiente programa muestra el uso conjunto de las cuatro construcciones de InvestDSL:
 
 ```text
 investment Universidad {
@@ -513,19 +525,16 @@ compare Conservador vs Optimista for Universidad;
 
 El programa declara una inversión denominada `Universidad`, cuyo capital inicial es 5000, con aportes mensuales de 300, una tasa anual base de 7% y una duración de 5 años.
 
-Posteriormente se declaran dos escenarios alternativos: `Conservador`, con una tasa anual de 4%, y `Optimista`, con una tasa anual de 10%.
+Luego declara dos escenarios alternativos: `Conservador`, con una tasa anual de 4%, y `Optimista`, con una tasa anual de 10%.
 
 La primera instrucción `simulate` utiliza la tasa original de la inversión. La segunda simulación utiliza el escenario `Conservador`, sustituyendo temporalmente la tasa original por 4%.
 
-Finalmente, la instrucción `compare` ejecuta la inversión utilizando los escenarios `Conservador` y `Optimista`, permitiendo comparar los resultados obtenidos bajo ambas tasas.
+Finalmente, la instrucción `compare` evalúa la inversión utilizando los escenarios `Conservador` y `Optimista`, mostrando ambos resultados y su diferencia.
 
 ### 10. Estado de implementación
 
-Para el Hito 1 están implementados los analizadores léxico, sintáctico
-y semántico, junto con un driver integrado que informa errores
-y registra las declaraciones válidas.
+El compilador completo de InvestDSL está implementado para el Trabajo Final (Hito 3):
 
-Las descripciones de simulación y comparación financiera de este
-documento corresponden al comportamiento previsto para etapas
-posteriores. La versión actual no calcula resultados financieros
-ni genera código de destino.
+- **Front-end**: analizadores léxico y sintáctico con ANTLR `4.13.2`, construcción de AST explícito (`src/ast_builder.py`), tabla de símbolos (`src/symbol_table.py`) y analizador semántico con 9 errores diferenciados (`src/semantic_analyzer.py`).
+- **Back-end**: generador de LLVM IR con bloques básicos (`src/llvm_codegen.py`), optimización `-O2` y ejecución nativa mediante LLVM MCJIT (`src/llvm_runner.py` con `llvmlite 0.50.0`), soportando `simulate`, `simulate ... using ...` y `compare`.
+- **Validación**: 16 casos de ejemplo en `examples/` y suite automatizada en `tests/`. Detalles en `docs/arquitectura_compilador.md`, `docs/generacion_llvm.md` y `docs/validacion_investdsl.md`.

@@ -1,68 +1,62 @@
 # Análisis semántico de InvestDSL
 
-El análisis semántico comprueba restricciones que no se resuelven
-únicamente con los tokens o la estructura del programa.
+El análisis semántico comprueba restricciones de alcance, categorías de símbolos y validez de dominio que no pueden resolverse únicamente mediante el analizador léxico o la gramática libre de contexto.
 
-La implementación utiliza un visitor que recorre el árbol producido
-por el parser. Se mantienen dos diccionarios como tabla de símbolos:
-uno para las inversiones y otro para los escenarios.
+## 1. Implementación (AST + Tabla de símbolos)
 
-## Reglas implementadas
+El front-end del compilador separa explícitamente la construcción del AST y la verificación semántica:
 
-- No se permiten dos inversiones con el mismo nombre.
-- No se permiten dos escenarios con el mismo nombre.
-- Las inversiones y los escenarios deben declararse antes de utilizarse.
-- initial y monthly deben ser mayores o iguales a cero.
-- annual_rate y rate deben ser mayores o iguales a cero.
-- years debe ser mayor que cero. El parser ya exige que sea entero.
-- compare debe utilizar dos escenarios con nombres diferentes.
+1. `src/ast_builder.py` convierte el *Parse Tree* de ANTLR4 en un **AST** (`src/ast_nodes.py`) conservando las ubicaciones (`línea`, `columna`) de cada identificador y literal.
+2. `src/symbol_table.py` implementa la **Tabla de símbolos** con espacios de nombres separados por categoría (`InvestmentSymbol` y `ScenarioSymbol`).
+3. `src/semantic_analyzer.py` recorre las sentencias del AST en orden secuencial, registra las declaraciones, comprueba **9 errores semánticos distintos (`SEM01`–`SEM09`)** y recopila las sentencias `simulate` y `compare` validadas para el back-end.
 
-Los nombres distinguen mayúsculas y minúsculas. Las inversiones y
-los escenarios se registran por separado, por lo que una inversión
-y un escenario pueden compartir un nombre.
+Los identificadores distinguen mayúsculas y minúsculas. Las inversiones y los escenarios se almacenan en tablas separadas, por lo que una inversión y un escenario pueden compartir nombre siempre que ambos hayan sido declarados en sus respectivas categorías.
 
-## Ejemplos de errores semánticos
+---
 
-### Declaración duplicada
+## 2. Catálogo de errores semánticos verificados (`SEM01`–`SEM09`)
 
-Si se declara una segunda inversión llamada Universidad, el programa
-es rechazado porque ese nombre ya está registrado como inversión.
+| Código | Categoría del error | Regla verificada | Ejemplo inválido |
+| :--- | :--- | :--- | :--- |
+| `SEM01` | Declaración duplicada de inversión | No se permiten dos declaraciones `investment` con el mismo nombre. | Dos bloques `investment Universidad { ... }` |
+| `SEM02` | Declaración duplicada de escenario | No se permiten dos declaraciones `scenario` con el mismo nombre. | Dos bloques `scenario Conservador { ... }` |
+| `SEM03` | Inversión no declarada | Toda inversión referenciada en `simulate` o `compare` debe haberse declarado previamente en el programa. | `simulate Inexistente;` |
+| `SEM04` | Escenario no declarado | Todo escenario referenciado en `simulate ... using` o `compare` debe haberse declarado previamente. | `simulate Universidad using Ausente;` |
+| `SEM05` | Incompatibilidad de categoría (tipo de símbolo) | Se prohíbe usar un símbolo declarado únicamente como `scenario` donde se exige una `investment`, o viceversa. | `simulate Conservador;` (cuando `Conservador` solo es escenario) o `simulate Universidad using Universidad;` (cuando `Universidad` solo es inversión) |
+| `SEM06` | Monto financiero negativo | Los parámetros `initial` y `monthly` deben ser mayores o iguales a `0`. El valor `0` sí está permitido. | `initial: -1000.50;` o `monthly: -300;` |
+| `SEM07` | Tasa de rendimiento negativa | Los parámetros `annual_rate` y `rate` deben ser mayores o iguales a `0%`. Una tasa de `0%` sí está permitida. | `annual_rate: -6.5%;` o `rate: -2%;` |
+| `SEM08` | Duración fuera de rango | El parámetro `years` debe ser un entero mayor que `0` y no mayor a `1000` (el parser garantiza que sea entero; la cota superior evita desbordamientos y ciclos excesivos en la generación LLVM). | `years: 0;`, `years: -5;` o `years: 1001;` |
+| `SEM09` | Comparación de un escenario consigo mismo | La instrucción `compare A vs B for Inv;` exige dos escenarios con nombres distintos (`A != B`). | `compare Conservador vs Conservador for Universidad;` |
 
-La misma comprobación se aplica a los escenarios.
+---
 
-### Referencia no declarada
+## 3. Reglas de alcance y precedencia de diagnósticos
 
-La instrucción `simulate Inexistente;` tiene una estructura válida,
-pero es rechazada si la inversión Inexistente no fue declarada antes.
+* **Declaración previa obligatoria**: las sentencias se analizan de arriba hacia abajo; referenciar una inversión o escenario antes de su declaración dispara `SEM03`/`SEM04`.
+* **Resolución de `SEM05` vs. `SEM03`/`SEM04`**: al comprobar una referencia que espera una inversión (o un escenario), primero se busca en la tabla esperada. Si no está allí pero sí existe en la tabla opuesta, se reporta `SEM05` (incompatibilidad de categoría); si no existe en ninguna tabla, se reporta `SEM03` o `SEM04`.
+* **Recuperación dentro del análisis semántico**: el analizador reporta todos los errores semánticos encontrados en el archivo (con línea, columna y código `[SEMxx]`) en una sola pasada, y `src/main.py` detiene la compilación antes de la generación de código si existe al menos un error.
 
-También se comprueban el escenario de simulate using y las tres
-referencias utilizadas en compare.
+---
 
-### Valor fuera del rango permitido
+## 4. Casos de prueba del front-end
 
-Un valor como `monthly: -300;` es reconocido por el lexer y aceptado
-por el parser, pero es rechazado por el analizador semántico.
+Todos los archivos de `examples/` se validan de forma automatizada en `tests/test_frontend.py` y pueden ejecutarse desde consola con `src/main.py`:
 
-Los montos y las tasas pueden ser cero. En cambio, years debe ser
-estrictamente positivo.
-
-## Pruebas realizadas
-
-Todos estos casos se ejecutaron con src/main.py.
-
-| Archivo en examples/ | Resultado observado |
-|---|---|
-| 02_programa_completo.invest | Aceptado |
-| 03_valores_negativos.invest | Cinco errores semánticos por valores negativos |
-| 08_declaraciones_duplicadas.invest | Dos errores por nombres duplicados |
-| 09_referencias_no_declaradas.invest | Cinco errores por referencias no declaradas |
-| 10_comparacion_y_plazo_invalidos.invest | Dos errores: años en cero y escenarios iguales |
-| 11_valores_cero_validos.invest | Aceptado |
-
-Los errores incluyen la línea, la columna y una descripción.
-El driver ejecuta el análisis semántico únicamente si las etapas
-léxica y sintáctica terminan sin errores.
-
-Esta versión valida el programa y registra sus declaraciones.
-La ejecución de simulaciones y la generación de código quedan
-para etapas posteriores.
+| Archivo en `examples/` | Resultado observado | Códigos / Etapa |
+| :--- | :--- | :--- |
+| `01_inversion_basica.invest` | Aceptado (sin operaciones ejecutables) | Sin errores |
+| `02_programa_completo.invest` | Aceptado (2 `simulate`, 1 `compare`) | Sin errores |
+| `03_valores_negativos.invest` | Rechazado (5 errores semánticos) | `SEM06` (×2), `SEM07` (×2), `SEM08` |
+| `04_error_lexico.invest` | Rechazado (carácter `@`) | Léxico |
+| `05_error_sintactico.invest` | Rechazado (falta `;`) | Sintáctico |
+| `06_orden_incorrecto.invest` | Rechazado (`monthly` antes de `initial`) | Sintáctico |
+| `07_porcentaje_incorrecto.invest` | Rechazado (`rate: 4;` sin `%`) | Sintáctico |
+| `08_declaraciones_duplicadas.invest` | Rechazado (2 errores semánticos) | `SEM01`, `SEM02` |
+| `09_referencias_no_declaradas.invest` | Rechazado (5 errores semánticos) | `SEM03` (×2), `SEM04` (×3) |
+| `10_comparacion_y_plazo_invalidos.invest` | Rechazado (2 errores semánticos) | `SEM08`, `SEM09` |
+| `11_valores_cero_validos.invest` | Aceptado (`0` en montos y tasa) | Sin errores |
+| `12_incompatibilidad_categoria.invest` | Rechazado (4 errores de tipo de símbolo) | `SEM05` (×4) |
+| `13_uso_antes_de_declarar.invest` | Rechazado (uso previo a declaración) | `SEM03`, `SEM04` |
+| `14_mismo_nombre_categorias_distintas.invest` | Aceptado (tablas separadas por categoría) | Sin errores |
+| `15_simulacion_tasa_cero.invest` | Aceptado (caso base de verificación a tasa `0%`) | Sin errores |
+| `16_capitalizacion_mensual_y_comparacion.invest` | Aceptado (tasa positiva `12%`, `using` y `compare`) | Sin errores |

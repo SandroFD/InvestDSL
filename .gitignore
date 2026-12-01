@@ -14,3 +14,6 @@ Thumbs.db
 
 # Herramienta ANTLR descargada
 tools/*.jar
+
+# Archivos LLVM IR generados localmente (--save-ir)
+*.ll

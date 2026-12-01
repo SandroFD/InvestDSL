@@ -1,0 +1,20 @@
+investment PlanAnual {
+    initial: 1000;
+    monthly: 100;
+    annual_rate: 12%;
+    years: 1;
+}
+
+scenario SinInteres {
+    rate: 0%;
+}
+
+scenario MensualUnoPorCiento {
+    rate: 12%;
+}
+
+simulate PlanAnual;
+
+simulate PlanAnual using SinInteres;
+
+compare SinInteres vs MensualUnoPorCiento for PlanAnual;

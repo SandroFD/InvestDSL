@@ -1,0 +1,8 @@
+investment AhorroBase {
+    initial: 1000;
+    monthly: 100;
+    annual_rate: 0%;
+    years: 1;
+}
+
+simulate AhorroBase;
